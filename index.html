@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BNS Kütüphane</title>
+    <style>
+        /* --- GENEL AYARLAR --- */
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 12px; background: #f4f7f6; color: #333; margin: 0; padding-bottom: 100px; }
+        
+        /* HEADER */
+        .header { text-align: center; margin-bottom: 15px; }
+        h2 { color: #2c3e50; margin: 5px 0; font-size: 22px; letter-spacing: -0.5px; }
+        .stats { font-size: 11px; color: #636e72; font-weight: 600; background: #dfe6e9; padding: 4px 12px; border-radius: 15px; display: inline-block; margin-top: 5px;}
+
+        /* KAMERA ALANI */
+        #reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+        
+        /* GİRİŞ ALANLARI */
+        .controls { margin-top: 15px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        input, select, textarea { padding: 12px; font-size: 15px; border: 2px solid #dfe6e9; border-radius: 12px; width: 100%; max-width: 340px; outline: none; transition: 0.3s; background: white; box-sizing: border-box;}
+        input:focus, select:focus, textarea:focus { border-color: #0984e3; box-shadow: 0 0 0 3px rgba(9, 132, 227, 0.1); }
+        
+        /* BUTONLAR */
+        button { padding: 12px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; border-radius: 12px; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;}
+        button:active { transform: scale(0.96); }
+        .btn-main { background: #0984e3; color: white; width: 100%; max-width: 350px; box-shadow: 0 4px 10px rgba(9, 132, 227, 0.3); }
+        
+        /* HIZLI MENÜ IZGARASI */
+        .quick-menu { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; width: 100%; max-width: 360px; margin-top: 5px; }
+        .qm-btn { padding: 10px 5px; font-size: 11px; color: white; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; text-align: center;}
+        
+        /* ARAMA ÇUBUĞU (YAPIŞKAN) */
+        .search-container { position: sticky; top: 0; background: #f4f7f6; padding: 10px 0; z-index: 10; width: 100%; max-width: 400px; margin: 0 auto; display: flex; gap: 8px; align-items: center; backdrop-filter: blur(5px); }
+        #search-box { flex: 1; border-radius: 20px; padding-left: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        /* KİTAP KARTI TASARIMI */
+        .book-card { background: white; padding: 12px; margin: 10px auto; max-width: 420px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); display: flex; gap: 12px; align-items: flex-start; position: relative; border-left: 5px solid transparent; transition: transform 0.2s; }
+        .book-card.selected { background: #f0f9ff; border-left-color: #0984e3; }
+        .book-card.lent-out { border-left-color: #e17055; background: #fff0eb; }
+
+        .select-box { width: 22px; height: 22px; cursor: pointer; accent-color: #0984e3; margin-top: 5px; }
+        .img-container { width: 65px; height: 95px; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: #f1f2f6; border: 1px solid #dfe6e9; position: relative; }
+        .img-container img { width: 100%; height: 100%; object-fit: cover; }
+        .fallback-cover { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #2d3436; color: #fff; font-size: 10px; text-align: center; padding: 4px; }
+
+        .book-info { flex: 1; min-width: 0; }
+        .book-title { font-size: 16px; font-weight: 700; color: #2d3436; margin-bottom: 2px; line-height: 1.3; }
+        .book-author { color: #636e72; font-size: 13px; margin-bottom: 4px;}
+        .book-series { font-size: 11px; color: #8e44ad; font-weight: 700; display: block; margin-bottom: 4px; letter-spacing: 0.5px; text-transform: uppercase;}
+        
+        .badges { display: flex; gap: 5px; font-size: 10px; font-weight: 600; flex-wrap: wrap; align-items: center; margin-top: 5px;}
+        .tag-cat { background: #e8f5e9; color: #27ae60; padding: 3px 8px; border-radius: 6px; }
+        .tag-lent { background: #e17055; color: white; padding: 3px 8px; border-radius: 6px; }
+        .tag-stock { background: #dfe6e9; color: #2d3436; padding: 3px 8px; border-radius: 6px; }
+        .rating-stars { color: #f1c40f; letter-spacing: 1px; font-size: 12px; margin-left: auto;}
+
+        .card-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+        .icon-btn { background: #f1f2f6; border: none; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #636e72; }
+        .watch-btn { background: #d63031; color: white; font-size: 10px; padding: 5px 10px; border-radius: 20px; text-decoration: none; display: flex; align-items: center; gap: 4px; font-weight: bold; width: fit-content; margin-top: 8px; box-shadow: 0 2px 5px rgba(214, 48, 49, 0.3);}
+        
+        /* BOTTOM BAR */
+        #bulk-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 380px; background: #2d3436; color: white; padding: 12px 25px; border-radius: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); display: none; justify-content: space-between; align-items: center; z-index: 1000; }
+        #scroll-top-btn { display: none; position: fixed; bottom: 90px; right: 20px; width: 45px; height: 45px; background: #2d3436; color: white; border-radius: 50%; border: none; box-shadow: 0 5px 15px rgba(0,0,0,0.3); font-size: 20px; z-index: 999; }
+
+        /* MODALLAR */
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 101; backdrop-filter: blur(3px); }
+        .modal-box { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; width: 90%; max-width: 360px; max-height: 90vh; overflow-y: auto; padding: 25px; border-radius: 20px; z-index: 102; box-shadow: 0 25px 60px rgba(0,0,0,0.3); animation: popIn 0.2s; }
+        @keyframes popIn { from { opacity: 0; transform: translate(-50%, -45%) scale(0.95); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { font-size: 12px; color: #636e72; display: block; margin-bottom: 4px; font-weight: 600;}
+
+        /* ARŞİV TABLOSU */
+        #archive-modal { width: 95%; max-width: 800px; height: 92vh; padding: 0; overflow: hidden; display: none; flex-direction: column; }
+        .archive-content-scroll { flex: 1; overflow-y: auto; padding: 0; }
+        .archive-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .archive-table th { position: sticky; top: 0; background: #f1f2f6; padding: 12px; text-align: left; border-bottom: 2px solid #dfe6e9; cursor: pointer; color: #2d3436;}
+        .archive-table td { padding: 10px; border-bottom: 1px solid #f1f2f6; }
+        .archive-table tr:hover { background: #f8f9fa; }
+
+        @media print { body > * { display: none !important; } #archive-modal { display: block !important; position: static !important; width: 100% !important; height: auto !important; } #archive-modal * { visibility: visible !important; } .no-print { display: none !important; } }
+    </style>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+</head>
+<body>
+
+    <div class="overlay" id="overlay" onclick="closeAllModals()"></div>
+    <button id="scroll-top-btn" onclick="scrollToTop()">⬆️</button>
+
+    <div class="header">
+        <h2>📚 BNS Kütüphane</h2>
+        <div class="stats" id="library-stats">Yükleniyor...</div>
+    </div>
+
+    <div id="reader"></div>
+    <div id="status" style="margin:8px; text-align:center; color:#636e72; font-size:12px;">Hazır. Barkod okutabilirsin.</div>
+
+    <div class="controls">
+        <div style="display:flex; width:100%; max-width:350px; gap:8px;">
+            <input type="number" id="manual-isbn" placeholder="Barkod / ISBN Gir">
+            <button class="btn-main" style="width:auto; padding:0 25px;" onclick="handleSearch()">Ekle</button>
+        </div>
+
+        <div class="quick-menu">
+            <div class="qm-btn" style="background:#2d3436;" onclick="openArchiveModal()">📋<br>Tablo</div>
+            <div class="qm-btn" style="background:#f39c12;" onclick="shareBackupFile()">☁️<br>Yedekle</div>
+            <div class="qm-btn" style="background:#8e44ad;" onclick="document.getElementById('file-input').click()">📂<br>Yükle</div>
+            <div class="qm-btn" style="background:#c0392b;" onclick="clearLibrary()">🗑️<br>Sıfırla</div>
+        </div>
+        <input type="file" id="file-input" style="display: none;" onchange="loadBackupFile(this)">
+    </div>
+
+    <hr style="margin: 20px 0; border:0; border-top:1px solid #dfe6e9;">
+
+    <div class="search-container">
+        <input type="text" id="search-box" placeholder="Kitap, yazar veya seri ara..." onkeyup="renderLibrary()">
+        <button onclick="toggleSelectAll()" style="background:white; border:1px solid #dfe6e9; color:#636e72; width: auto; padding: 0 15px; border-radius: 20px;">✓ Tümü</button>
+    </div>
+
+    <div id="library-list"></div>
+
+    <div id="bulk-bar">
+        <span id="bulk-count" style="font-weight:bold;">0 Seçildi</span>
+        <div style="display:flex; gap:15px;">
+            <div class="qm-btn" onclick="shareSelected()" style="background:none;"><span>📤</span> Paylaş</div>
+            <div class="qm-btn" onclick="deleteSelected()" style="background:none; color:#ff7675;"><span>🗑️</span> Sil</div>
+        </div>
+    </div>
+
+    <div id="qr-modal" class="modal-box" style="text-align:center;">
+        <h3 style="margin-top:0;">Kitap QR Kodu</h3>
+        <div id="qr-display" style="margin: 15px 0;"></div>
+        <p id="qr-text" style="font-size:12px; color:#636e72;"></p>
+        <button onclick="closeAllModals()" style="width:100%; background:#f1f2f6; color:#333; margin-top:15px;">Kapat</button>
+    </div>
+
+    <div id="edit-modal" class="modal-box">
+        <h3 style="margin-top:0; text-align:center; color:#2d3436;">Kitap Detayları</h3>
+        
+        <div class="form-group"><label>Kitap Adı</label><input type="text" id="edit-title"></div>
+        <div class="form-group"><label>Yazar</label><input type="text" id="edit-author"></div>
+        
+        <div class="form-group"><label>Seri Bilgisi (Örn: Harry Potter #1)</label><input type="text" id="edit-series"></div>
+
+        <div style="display:flex; gap:10px;">
+            <div class="form-group" style="flex:1"><label>Kategori</label><input type="text" id="edit-category"></div>
+            <div class="form-group" style="width:90px;">
+                <label>Puan</label>
+                <select id="edit-rating">
+                    <option value="0">-</option>
+                    <option value="1">⭐</option>
+                    <option value="2">⭐⭐</option>
+                    <option value="3">⭐⭐⭐</option>
+                    <option value="4">⭐⭐⭐⭐</option>
+                    <option value="5">⭐⭐⭐⭐⭐</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="background:#fff0eb; padding:12px; border-radius:12px; margin-bottom:12px; border:1px solid #ffccbc;">
+            <div class="form-group">
+                <label style="color:#e17055;">Durum</label>
+                <select id="edit-status" onchange="toggleWhoField()" style="border-color:#ffccbc;">
+                    <option value="available">✅ Rafta (Mevcut)</option>
+                    <option value="lent">🏃 Ödünçte / Yok</option>
+                </select>
+            </div>
+            <div class="form-group" id="who-field" style="display:none;">
+                <label style="color:#e17055;">Kimde / Nerede?</label>
+                <input type="text" id="edit-who" placeholder="İsim veya Konum..." style="border-color:#ffccbc;">
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+             <div class="form-group" style="flex:1"><label>Film / Video Linki</label><input type="text" id="edit-link" placeholder="https://..."></div>
+             <div class="form-group" style="width:70px;"><label>Stok</label><input type="number" id="edit-stock"></div>
+        </div>
+        
+        <div class="form-group"><label>Notlar</label><textarea id="edit-desc" style="height:60px;"></textarea></div>
+        
+        <input type="hidden" id="edit-index"><input type="hidden" id="edit-isbn"><input type="hidden" id="edit-img">
+        <button class="btn-main" onclick="saveChanges()">Kaydet</button>
+        <button onclick="closeAllModals()" style="width:100%; background:none; border:none; color:#b2bec3; margin-top:10px;">İptal</button>
+    </div>
+
+    <div id="archive-modal" class="modal-box">
+        <div style="padding:15px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;" class="no-print">
+            <h3 style="margin:0;">📋 Kütüphane Envanteri</h3>
+            <button onclick="closeAllModals()" style="background:#f1f2f6; border:none; border-radius:50%; width:30px; height:30px; font-weight:bold;">X</button>
+        </div>
+        <div style="padding:10px; background:#fff; display:flex; gap:10px; border-bottom:1px solid #eee;" class="no-print">
+            <select id="category-filter" onchange="renderArchiveTable()" style="flex:1;"><option value="all">Tüm Kategoriler</option></select>
+            <button onclick="shareArchiveTable()" style="background:#8e44ad; color:white; padding:0 15px;">Paylaş</button>
+        </div>
+        <div class="archive-content-scroll">
+            <table class="archive-table">
+                <thead><tr><th onclick="sortLibrary('index')">No</th><th onclick="sortLibrary('title')">Kitap / Seri</th><th onclick="sortLibrary('author')">Yazar</th><th onclick="sortLibrary('rating')">Puan</th><th>Durum</th></tr></thead>
+                <tbody id="archive-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // --- TEMEL DEĞİŞKENLER VE AYARLAR ---
+        let myLibrary = JSON.parse(localStorage.getItem('bnsLibrary')) || [];
+        let selectedIndices = new Set();
+        let html5QrcodeScanner;
+        let currentSort = { field: 'index', order: 'asc' };
+        
+        // Ses Efekti
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function initAudio() { if (audioCtx.state === 'suspended') audioCtx.resume(); }
+        document.body.addEventListener('touchstart', initAudio); document.body.addEventListener('click', initAudio);
+        
+        function playBeep() { 
+            initAudio(); 
+            const osc = audioCtx.createOscillator(); 
+            const gain = audioCtx.createGain(); 
+            osc.connect(gain); gain.connect(audioCtx.destination); 
+            osc.frequency.value = 880; 
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime); 
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1); 
+            osc.start(); osc.stop(audioCtx.currentTime + 0.1); 
+        }
+
+        // Başlangıç
+        renderLibrary();
+
+        // Kamera Başlatma (Hata Önleyici ile)
+        setTimeout(() => {
+            try {
+                html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 }, false);
+                html5QrcodeScanner.render((txt)=>{ 
+                    playBeep(); html5QrcodeScanner.pause(); 
+                    document.getElementById('manual-isbn').value = txt; 
+                    handleSearch(); 
+                });
+            } catch(e) { console.log("Kamera başlatılamadı veya izin yok."); }
+        }, 1000);
+
+        // --- ANA FONKSİYONLAR ---
+
+        async function handleSearch() {
+            playBeep();
+            const isbn = document.getElementById('manual-isbn').value.trim();
+            if (isbn.length < 5) { alert("Lütfen geçerli bir barkod girin."); return; }
+            
+            // Mükerrer Kayıt Kontrolü
+            let existingIndex = myLibrary.findIndex(b => b.isbn === isbn);
+            if (existingIndex !== -1) {
+                if(confirm(`Bu kitap listenizde zaten var (${myLibrary[existingIndex].count} adet).\nStoğu 1 arttırayım mı?`)) {
+                    myLibrary[existingIndex].count = (myLibrary[existingIndex].count || 1) + 1; 
+                    saveAndRender("Stok güncellendi! ✅");
+                }
+                resumeCamera(); return;
+            }
+
+            document.getElementById('status').innerText = "Kitap bilgileri aranıyor...";
+            try {
+                let response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+                let data = await response.json();
+                
+                if (data.totalItems > 0) {
+                    let info = data.items[0].volumeInfo;
+                    let imgUrl = (info.imageLinks && info.imageLinks.thumbnail) ? info.imageLinks.thumbnail.replace("http://", "https://") : "";
+                    
+                    addBookToLibrary({
+                        title: info.title, 
+                        author: info.authors ? info.authors.join(", ") : "Bilinmiyor",
+                        img: imgUrl, 
+                        description: info.description || "", 
+                        isbn: isbn, 
+                        count: 1, 
+                        category: "Genel",
+                        isLent: false, lentTo: "", rating: 0, movieUrl: "", series: ""
+                    });
+                } else { 
+                    // Bulunamadıysa Manuel Aç
+                    openEditModalForNew(isbn); 
+                }
+            } catch (error) { 
+                openEditModalForNew(isbn); 
+            }
+        }
+
+        function renderLibrary() {
+            const listDiv = document.getElementById('library-list');
+            const searchVal = document.getElementById('search-box').value.toLowerCase();
+            const totalStock = myLibrary.reduce((a,b)=>a+(b.count||1), 0);
+            
+            document.getElementById('library-stats').innerText = `${myLibrary.length} Çeşit | ${totalStock} Adet Kitap`;
+            listDiv.innerHTML = "";
+
+            if (myLibrary.length === 0) {
+                listDiv.innerHTML = "<div style='text-align:center; padding:20px; color:#b2bec3;'>Henüz kitap yok.<br>Barkod okutarak veya elle ekleyerek başla!</div>";
+                return;
+            }
+
+            myLibrary.forEach((book, index) => {
+                // Arama Filtrelemesi
+                if(searchVal && !book.title.toLowerCase().includes(searchVal) && !book.author.toLowerCase().includes(searchVal) && !(book.series || "").toLowerCase().includes(searchVal)) return;
+
+                const isSel = selectedIndices.has(index);
+                const isLent = book.isLent === true;
+                const imgTag = book.img ? `<img src="${book.img}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="fallback-cover" style="display:none">${book.title}</div>` : `<div class="fallback-cover">${book.title}</div>`;
+                
+                // Rozetler ve Bilgiler
+                let stars = book.rating ? "⭐".repeat(book.rating) : "";
+                let statusBadge = isLent ? `<span class="tag-lent">🏃 ${book.lentTo}</span>` : `<span class="tag-stock">${book.count||1} Adet</span>`;
+                let movieBtn = book.movieUrl ? `<a href="${book.movieUrl}" target="_blank" class="watch-btn">🎬 İzle</a>` : "";
+                let seriesInfo = book.series ? `<span class="book-series">🔖 ${book.series}</span>` : "";
+
+                listDiv.innerHTML += `
+                    <div class="book-card ${isSel?'selected':''} ${isLent?'lent-out':''}">
+                        <input type="checkbox" class="select-box" onchange="toggleSelect(${index})" ${isSel?'checked':''}>
+                        <div class="img-container">${imgTag}</div>
+                        <div class="book-info">
+                            <div class="book-title">${book.title}</div>
+                            ${seriesInfo}
+                            <div class="book-author">${book.author}</div>
+                            <div class="badges">
+                                <span class="tag-cat">${book.category||"Genel"}</span>
+                                ${statusBadge}
+                                <span class="rating-stars">${stars}</span>
+                            </div>
+                            ${movieBtn}
+                        </div>
+                        <div class="card-actions">
+                            <button class="icon-btn" onclick="openEditModal(${index})">✏️</button>
+                            <button class="icon-btn" onclick="showQR(${index})">🔳</button>
+                        </div>
+                    </div>`;
+            });
+            updateBulkBar(); 
+        }
+
+        // --- YÖNETİM FONKSİYONLARI ---
+
+        function openEditModal(index) {
+            const b = myLibrary[index];
+            prepModal(index, b.isbn, b.img, b.title, b.author, b.count, b.category, b.description, b.isLent, b.lentTo, b.rating, b.movieUrl, b.series);
+        }
+        function openEditModalForNew(isbn) { prepModal("-1", isbn, "", "", "", 1, "", "", false, "", 0, "", ""); }
+        
+        function prepModal(idx,isbn,img,title,author,stock,cat,desc,isLent,lentTo,rating,movieUrl,series) {
+            document.getElementById('edit-index').value = idx;
+            document.getElementById('edit-isbn').value = isbn; document.getElementById('edit-img').value = img;
+            document.getElementById('edit-title').value = title; document.getElementById('edit-author').value = author;
+            document.getElementById('edit-stock').value = stock||1; document.getElementById('edit-category').value = cat||"";
+            document.getElementById('edit-desc').value = (desc||"").replace(/<[^>]*>?/gm,'');
+            
+            document.getElementById('edit-rating').value = rating || 0;
+            document.getElementById('edit-link').value = movieUrl || "";
+            document.getElementById('edit-series').value = series || "";
+
+            const statusSelect = document.getElementById('edit-status');
+            const whoInput = document.getElementById('edit-who');
+            if (isLent) { statusSelect.value = "lent"; whoInput.value = lentTo || ""; document.getElementById('who-field').style.display = 'block'; }
+            else { statusSelect.value = "available"; whoInput.value = ""; document.getElementById('who-field').style.display = 'none'; }
+
+            document.getElementById('overlay').style.display='block'; document.getElementById('edit-modal').style.display='block';
+        }
+
+        function toggleWhoField() {
+            document.getElementById('who-field').style.display = (document.getElementById('edit-status').value === 'lent') ? 'block' : 'none';
+        }
+
+        function saveChanges() {
+            const idx = parseInt(document.getElementById('edit-index').value);
+            const status = document.getElementById('edit-status').value;
+            
+            const obj = {
+                title: document.getElementById('edit-title').value,
+                author: document.getElementById('edit-author').value,
+                count: parseInt(document.getElementById('edit-stock').value)||1,
+                category: document.getElementById('edit-category').value||"Genel",
+                description: document.getElementById('edit-desc').value,
+                isbn: document.getElementById('edit-isbn').value,
+                img: document.getElementById('edit-img').value,
+                isLent: (status === 'lent'),
+                lentTo: (status === 'lent') ? document.getElementById('edit-who').value : "",
+                rating: parseInt(document.getElementById('edit-rating').value),
+                movieUrl: document.getElementById('edit-link').value,
+                series: document.getElementById('edit-series').value
+            };
+
+            if(!obj.title) return alert("Kitap adı zorunludur!");
+            if(idx===-1) myLibrary.unshift(obj); else myLibrary[idx]=obj;
+            saveAndRender("Kaydedildi ✅"); closeAllModals();
+        }
+
+        // --- ARŞİV VE RAPORLAMA ---
+        function openArchiveModal() { document.getElementById('overlay').style.display='block'; document.getElementById('archive-modal').style.display='flex'; populateCategoryFilter(); renderArchiveTable(); }
+        function populateCategoryFilter() {
+            const select = document.getElementById('category-filter');
+            const categories = [...new Set(myLibrary.map(b => b.category || "Genel"))];
+            select.innerHTML = '<option value="all">Tüm Kategoriler</option>';
+            categories.forEach(c => select.innerHTML += `<option value="${c}">${c}</option>`);
+        }
+        function renderArchiveTable() {
+            const tbody = document.getElementById('archive-body'); tbody.innerHTML = "";
+            const filterVal = document.getElementById('category-filter').value;
+            let list = myLibrary.map((b,i)=>({...b, orig:i}));
+            if(filterVal!=='all') list = list.filter(b=>(b.category||"Genel")===filterVal);
+            
+            if (currentSort.field !== 'index') {
+                list.sort((a, b) => {
+                    const vA = (a[currentSort.field]||"").toString().toLowerCase(); const vB = (b[currentSort.field]||"").toString().toLowerCase();
+                    return currentSort.order === 'asc' ? vA.localeCompare(vB) : vB.localeCompare(vA);
+                });
+            }
+
+            list.forEach((b, i) => {
+                let statusText = b.isLent ? `<span style="color:#e17055; font-weight:bold;">🏃 ${b.lentTo}</span>` : "✅";
+                let stars = b.rating ? "⭐".repeat(b.rating) : "-";
+                tbody.innerHTML += `<tr><td>${i+1}</td><td><b>${b.title}</b><br><small style='color:#8e44ad'>${b.series||""}</small></td><td>${b.author}</td><td>${stars}</td><td>${statusText}</td></tr>`;
+            });
+        }
+        function sortLibrary(f) { currentSort.order=(currentSort.field===f&&currentSort.order==='asc')?'desc':'asc'; currentSort.field=f; renderArchiveTable(); }
+        async function shareArchiveTable() {
+            let txt = "📋 *KÜTÜPHANE ENVANTERİ*\n";
+            const f=document.getElementById('category-filter').value; let l=myLibrary.filter(b=>f==='all'||(b.category||"Genel")===f);
+            l.forEach((b,i)=> txt += `${i+1}. ${b.title} ${b.series?'('+b.series+')':''} [${b.isLent?"🏃 "+b.lentTo:"✅"}]\n`);
+            if(navigator.share) try{await navigator.share({text:txt});}catch(e){} else alert("Paylaşım desteklenmiyor, ekran görüntüsü alabilirsiniz.");
+        }
+
+        // --- YEDEKLEME SİSTEMİ (DOSYA PAYLAŞIMI) ---
+        async function shareBackupFile() {
+            if (myLibrary.length === 0) { alert("Liste boş, yedeklenecek bir şey yok."); return; }
+            const dataStr = JSON.stringify(myLibrary, null, 2);
+            const fileName = `BNS_Yedek_${new Date().toISOString().slice(0,10)}.json`;
+            const file = new File([dataStr], fileName, { type: "application/json" });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try { await navigator.share({ files: [file], title: 'BNS Yedek Dosyası' }); } catch (e) { console.log(e); }
+            } else {
+                // PC veya Desteklemeyen Tarayıcı İçin İndirme
+                const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([dataStr], {type:"text/plain"}));
+                a.download = fileName; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            }
+        }
+        function loadBackupFile(inp) {
+            const f=inp.files[0]; if(!f)return;
+            const r=new FileReader(); r.onload=e=>{try{const d=JSON.parse(e.target.result); if(confirm(`Yedek dosyasında ${d.length} kitap var.\nMevcut liste silinip bu yüklenecek. Onaylıyor musun?`)){myLibrary=d;saveAndRender("Yedek başarıyla yüklendi! 🚀");}}catch(err){alert("Dosya hatalı veya bozuk.");}}; r.readAsText(f);
+        }
+
+        // --- YARDIMCILAR ---
+        function closeAllModals() { document.querySelectorAll('.modal-box, .overlay').forEach(el=>el.style.display='none'); }
+        function addBookToLibrary(obj) { myLibrary.unshift(obj); saveAndRender(`Eklendi: ${obj.title}`); resumeCamera(); }
+        function saveAndRender(msg) { localStorage.setItem('bnsLibrary', JSON.stringify(myLibrary)); renderLibrary(); if(msg) document.getElementById('status').innerText=msg; document.getElementById('manual-isbn').value=""; }
+        function clearLibrary() { if(confirm("⚠️ DİKKAT!\nTüm kütüphanen silinecek.\nBunu yapmak istediğine emin misin?")) { localStorage.removeItem('bnsLibrary'); myLibrary=[]; selectedIndices.clear(); renderLibrary(); } }
+        function resumeCamera() { try{html5QrcodeScanner.resume();}catch(e){} }
+        function toggleSelect(i) { selectedIndices.has(i) ? selectedIndices.delete(i) : selectedIndices.add(i); renderLibrary(); }
+        function toggleSelectAll() { 
+            const searchVal=document.getElementById('search-box').value.toLowerCase(); 
+            const visible=myLibrary.map((b,i)=>i).filter(i=>{const b=myLibrary[i]; return !searchVal||b.title.toLowerCase().includes(searchVal)||b.author.toLowerCase().includes(searchVal);}); 
+            if(selectedIndices.size>0)selectedIndices.clear(); else visible.forEach(i=>selectedIndices.add(i)); renderLibrary(); 
+        }
+        function updateBulkBar() { const bar=document.getElementById('bulk-bar'); document.getElementById('bulk-count').innerText=selectedIndices.size+" Seçildi"; bar.style.display=selectedIndices.size>0?'flex':'none'; }
+        function deleteSelected() { if(!confirm("Seçilenleri silmek istiyor musun?")) return; const s=Array.from(selectedIndices).sort((a,b)=>b-a); s.forEach(i=>myLibrary.splice(i,1)); selectedIndices.clear(); saveAndRender("Seçilenler silindi."); }
+        async function shareSelected() { if(selectedIndices.size===0)return; let txt="📚 *SEÇİLEN KİTAPLAR*\n\n"; Array.from(selectedIndices).sort((a,b)=>a-b).forEach(i=>{const b=myLibrary[i]; txt+=`- ${b.title}\n`;}); if(navigator.share)try{await navigator.share({text:txt});}catch(e){} }
+        function showQR(index) { const b=myLibrary[index]; const txt=`${b.title} - ${b.author}`; document.getElementById('qr-display').innerHTML=`<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(txt)}" style="display:block;margin:0 auto;">`; document.getElementById('qr-text').innerText=txt; document.getElementById('overlay').style.display='block'; document.getElementById('qr-modal').style.display='block'; }
+        
+        // Scroll Butonu
+        const scrollBtn=document.getElementById("scroll-top-btn"); window.onscroll=()=>{scrollBtn.style.display=(document.body.scrollTop>300||document.documentElement.scrollTop>300)?"block":"none";}; function scrollToTop(){window.scrollTo({top:0,behavior:'smooth'});}
+    </script>
+</body>
+</html>
